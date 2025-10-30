@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Inclusione di Tailwind CSS per lo stile -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inclusione di Lucide Icons per le icone -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Stile per nascondere la scrollbar ma mantenerne la funzionalità */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Stili per il contenitore dei suggerimenti */
+        .suggestions-container {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        /* Classe per effetto "vetro smerigliato" (Glassmorphism) */
+        .glassmorphism {
+            background-color: rgba(243, 244, 246, 0.85); /* bg-gray-100 con trasparenza */
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px); /* Supporto per Safari */
+        }
+        /* Contenitore per le righe di dettaglio per l'animazione a scorrimento */
+        .sub-row-wrapper {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-in-out;
+        }
+        /* Stile per le intestazioni di colonna ordinabili */
+        .sortable-header {
+            cursor: pointer;
+        }
+        .sortable-header:hover {
+            color: #0ea5e9; /* sky-500 */
+        }
+        .sort-icon svg {
+            width: 1em;
+            height: 1em;
+            display: inline-block;
+            margin-left: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-xs h-screen flex flex-col">
+
+    <!-- Sezione superiore fissa con header e filtri -->
+    <div class="flex-shrink-0">
+        <div class="mx-auto p-4 sm:p-6 lg:p-8 pb-6">
+
+            <!-- Sezione Filtri -->
+            <div class="bg-white p-6 rounded-2xl shadow-lg shadow-slate-200/50">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-5">
+                    <!-- Filtri con stile aggiornato -->
+                    <div class="relative">
+                        <input type="text" id="filterCommessa" placeholder="Commessa" autocomplete="off" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <div id="suggestionsCommessa" class="suggestions-container absolute z-20 w-full bg-white border border-slate-200 rounded-lg mt-1 shadow-xl hidden"></div>
+                    </div>
+                     <div class="relative">
+                        <input type="text" id="filterMatricola" placeholder="Matricola" autocomplete="off" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <div id="suggestionsMatricola" class="suggestions-container absolute z-20 w-full bg-white border border-slate-200 rounded-lg mt-1 shadow-xl hidden"></div>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="filterModello" placeholder="Modello" autocomplete="off" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <div id="suggestionsModello" class="suggestions-container absolute z-20 w-full bg-white border border-slate-200 rounded-lg mt-1 shadow-xl hidden"></div>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="filterCustomer" placeholder="Customer" autocomplete="off" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <div id="suggestionsCustomer" class="suggestions-container absolute z-20 w-full bg-white border border-slate-200 rounded-lg mt-1 shadow-xl hidden"></div>
+                    </div>
+                     <div class="relative">
+                        <input type="text" id="filterRegion" placeholder="Region" autocomplete="off" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <div id="suggestionsRegion" class="suggestions-container absolute z-20 w-full bg-white border border-slate-200 rounded-lg mt-1 shadow-xl hidden"></div>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="filterCountry" placeholder="Country" autocomplete="off" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <div id="suggestionsCountry" class="suggestions-container absolute z-20 w-full bg-white border border-slate-200 rounded-lg mt-1 shadow-xl hidden"></div>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="filterCodStampo" placeholder="Cod. Stampo" autocomplete="off" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <div id="suggestionsCodStampo" class="suggestions-container absolute z-20 w-full bg-white border border-slate-200 rounded-lg mt-1 shadow-xl hidden"></div>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="filterCodBottiglia" placeholder="Cod. Bottiglia" autocomplete="off" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <div id="suggestionsCodBottiglia" class="suggestions-container absolute z-20 w-full bg-white border border-slate-200 rounded-lg mt-1 shadow-xl hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sezione tabella scrollabile -->
+    <div class="flex-1 overflow-hidden mx-auto w-full px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8">
+        <div id="table-scroll-container" class="bg-white rounded-2xl shadow-lg shadow-slate-200/50 h-full overflow-auto no-scrollbar">
+            <table class="min-w-full divide-y divide-slate-200 table-fixed">
+                <thead class="sticky top-0 z-10 glassmorphism">
+                    <tr>
+                        <th scope="col" class="px-6 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-12"></th>
+                        <th scope="col" class="px-6 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-32 sortable-header" data-sort-key="commessa">Commessa <span class="sort-icon"></span></th>
+                        <th scope="col" class="px-6 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-32 sortable-header" data-sort-key="matricola">Serial Number <span class="sort-icon"></span></th>
+                        <th scope="col" class="px-6 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-48 sortable-header" data-sort-key="model">Model <span class="sort-icon"></span></th>
+                        <th scope="col" class="px-6 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-64 sortable-header" data-sort-key="customer">Customer <span class="sort-icon"></span></th>
+                        <th scope="col" class="px-6 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-32 sortable-header" data-sort-key="region">Region <span class="sort-icon"></span></th>
+                        <th scope="col" class="px-6 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-32 sortable-header" data-sort-key="country">Country <span class="sort-icon"></span></th>
+                        <th scope="col" class="px-6 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-40 sortable-header" data-sort-key="yearmachine">Year <span class="sort-icon"></span></th>
+                    </tr>
+                </thead>
+                <tbody id="database-body" class="bg-white divide-y divide-slate-200">
+                    <tr><td colspan="8" class="text-center p-8 text-slate-500">Caricamento dati in corso...</td></tr>
+                </tbody>
+            </table>
+             <div id="no-results" class="hidden text-center p-8 text-slate-500">
+                <p>Nessun risultato trovato per i filtri applicati.</p>
+            </div>
+             <div id="loading-indicator" class="hidden text-center p-4 text-slate-500">
+                <p>Caricamento altre righe...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CSV_URL = 'https://raw.githubusercontent.com/albe996/sipaCPQ/refs/heads/main/DB_stampiblow.csv';
+        const BOTTLE_DB_URL = 'https://raw.githubusercontent.com/albe996/sipaCPQ/refs/heads/main/DB_bottiglie.csv';
+
+        function processCsvData(mainData, bottleDataMap) {
+            const groupedData = {};
+            mainData.forEach(row => {
+                const key = row.matricola;
+                if (!key) return;
+                if (!groupedData[key]) {
+                    groupedData[key] = {
+                        id: key,
+                        commessa: row.commessa || 'N/A', model: row.model || 'N/A', matricola: row.matricola,
+                        customer: row.customer || 'N/A', region: row.region || 'N/A', country: row.country || 'N/A',
+                        yearmachine: row.yearmachine || 'N/A', details: []
+                    };
+                }
+                if(row.codmould && row.codbottle) {
+                    const bottleInfo = bottleDataMap.get(row.codbottle) || { volume: 'N/A', weight: 'N/A', product: 'N/A' };
+                    groupedData[key].details.push({
+                        cod_stampo: row.codmould, cod_bottiglia: row.codbottle,
+                        volume: bottleInfo.volume, weight: bottleInfo.weight, product: bottleInfo.product, anno: row.yearstp || 'N/A'
+                    });
+                }
+            });
+            return Object.values(groupedData);
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const tableBody = document.getElementById('database-body');
+            const noResultsDiv = document.getElementById('no-results');
+            const loadingIndicator = document.getElementById('loading-indicator');
+            let databaseData = [];
+            let currentFilteredAndSortedData = [];
+            let currentSort = { key: null, direction: 'asc' };
+            let intersectionObserver;
+            const RENDER_BATCH_SIZE = 50;
+
+            const parseCSV = (text) => {
+                const lines = text.trim().split(/\r?\n/);
+                const headers = lines[0].split(';').map(h => h.trim());
+                return lines.slice(1).map(line => {
+                    const values = line.split(';').map(v => v.trim());
+                    const obj = {};
+                    headers.forEach((header, index) => { obj[header] = values[index]; });
+                    return obj;
+                });
+            };
+
+            async function loadData() {
+                try {
+                    const [mainResponse, bottleResponse] = await Promise.all([fetch(CSV_URL), fetch(BOTTLE_DB_URL)]);
+                    if (!mainResponse.ok || !bottleResponse.ok) throw new Error(`HTTP error`);
+                    const [mainCsvText, bottleCsvText] = await Promise.all([mainResponse.text(), bottleResponse.text()]);
+                    
+                    const mainRawData = parseCSV(mainCsvText);
+                    const bottleRawData = parseCSV(bottleCsvText);
+                    const bottleDataMap = new Map();
+                    bottleRawData.forEach(bottle => {
+                        if (bottle.codbottle) bottleDataMap.set(bottle.codbottle, { volume: bottle.volume || 'N/A', weight: bottle.weight || 'N/A', product: bottle.product || 'N/A' });
+                    });
+
+                    databaseData = processCsvData(mainRawData, bottleDataMap);
+                    applyFiltersAndSort();
+                } catch (error) {
+                    console.error("Errore nel caricamento dei dati CSV:", error);
+                    tableBody.innerHTML = `<tr><td colspan="8" class="text-center p-8 text-red-500 font-semibold">Impossibile caricare i dati.</td></tr>`;
+                }
+            }
+            
+            const appendRows = (data, startIndex) => {
+                loadingIndicator.classList.add('hidden');
+                const endIndex = Math.min(startIndex + RENDER_BATCH_SIZE, data.length);
+                const fragment = document.createDocumentFragment();
+
+                for (let i = startIndex; i < endIndex; i++) {
+                    const item = data[i];
+                    const mainRow = document.createElement('tr');
+                    mainRow.className = 'cursor-pointer bg-slate-100 hover:bg-slate-200/60 main-row select-none';
+                    mainRow.dataset.id = `row-${item.id}`;
+                    mainRow.innerHTML = `
+                        <td class="px-6 py-2 whitespace-nowrap"><div class="flex items-center justify-center">
+                            <svg data-lucide="chevron-right" class="w-5 h-5 text-slate-400 transition-transform transform" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+                        </div></td>
+                        <td class="px-6 py-2 whitespace-nowrap font-semibold text-sky-600 truncate">${item.commessa}</td>
+                        <td class="px-6 py-2 whitespace-nowrap text-slate-500 truncate">${item.matricola}</td>
+                        <td class="px-6 py-2 whitespace-nowrap text-slate-700 truncate">${item.model}</td>
+                        <td class="px-6 py-2 whitespace-nowrap text-slate-800 font-medium truncate">${item.customer}</td>
+                        <td class="px-6 py-2 whitespace-nowrap text-slate-800 font-medium truncate">${item.region}</td>
+                        <td class="px-6 py-2 whitespace-nowrap text-slate-500 truncate">${item.country}</td>
+                        <td class="px-6 py-2 whitespace-nowrap text-slate-500 truncate">${item.yearmachine}</td>
+                    `;
+                    fragment.appendChild(mainRow);
+                    
+                    const subRowContainer = document.createElement('tr');
+                    subRowContainer.className = 'sub-row-container';
+                    const subRowCell = document.createElement('td');
+                    subRowCell.colSpan = 8;
+                    const subRowWrapper = document.createElement('div');
+                    subRowWrapper.className = 'sub-row-wrapper';
+                    
+                    if (item.details && item.details.length > 0) {
+                        subRowWrapper.innerHTML = `<table class="min-w-full table-fixed">
+                            <thead class="bg-slate-100"><tr>
+                                <th class="px-6 py-1 w-12"></th><th class="px-6 py-1 text-left text-xs font-bold text-slate-500 uppercase tracking-wider w-32">Cod. Stampo</th>
+                                <th class="px-6 py-1 text-left text-xs font-bold text-slate-500 uppercase tracking-wider w-32">Cod. Bottiglia</th><th class="px-6 py-1 text-left text-xs font-bold text-slate-500 uppercase tracking-wider w-48">Volume</th>
+                                <th class="px-6 py-1 text-left text-xs font-bold text-slate-500 uppercase tracking-wider w-64">Weight</th><th class="px-6 py-1 text-left text-xs font-bold text-slate-500 uppercase tracking-wider w-32">Product</th>
+                                <th class="px-6 py-1 text-left text-xs font-bold text-slate-500 uppercase tracking-wider w-32">Anno</th><th class="px-6 py-1 w-40"></th>
+                            </tr></thead>
+                            <tbody>${item.details.map(d => `<tr class="bg-white hover:bg-slate-50">
+                                <td class="px-6 py-2 w-12"></td><td class="px-6 py-2 text-slate-700 w-32 truncate">${d.cod_stampo}</td>
+                                <td class="px-6 py-2 text-slate-500 w-32 truncate">${d.cod_bottiglia}</td><td class="px-6 py-2 text-slate-500 w-48 truncate">${d.volume}</td>
+                                <td class="px-6 py-2 text-slate-500 w-64 truncate">${d.weight}</td><td class="px-6 py-2 text-slate-500 w-32 truncate">${d.product}</td>
+                                <td class="px-6 py-2 text-slate-500 w-32 truncate">${d.anno}</td><td class="px-6 py-2 w-40"></td>
+                            </tr>`).join('')}</tbody>
+                        </table>`;
+                    } else {
+                         subRowWrapper.innerHTML = `<div class="px-6 py-2 text-slate-500 text-left pl-16">Nessun dettaglio stampo disponibile.</div>`;
+                    }
+                    subRowCell.appendChild(subRowWrapper);
+                    subRowContainer.appendChild(subRowCell);
+                    fragment.appendChild(subRowContainer);
+                }
+
+                tableBody.appendChild(fragment);
+                lucide.createIcons();
+                
+                if (endIndex < currentFilteredAndSortedData.length) {
+                    const lastRow = tableBody.lastElementChild;
+                    if (lastRow) intersectionObserver.observe(lastRow);
+                }
+            }
+            
+            const renderTable = (data) => {
+                tableBody.innerHTML = '';
+                if(intersectionObserver) intersectionObserver.disconnect();
+                
+                if (data.length === 0) {
+                    noResultsDiv.classList.remove('hidden'); return;
+                }
+                noResultsDiv.classList.add('hidden');
+                
+                intersectionObserver = new IntersectionObserver((entries) => {
+                    if (entries[0].isIntersecting) {
+                        const currentItemCount = tableBody.querySelectorAll('.main-row').length;
+                        intersectionObserver.unobserve(entries[0].target);
+                        if (currentItemCount < currentFilteredAndSortedData.length) {
+                             loadingIndicator.classList.remove('hidden');
+                             setTimeout(() => appendRows(currentFilteredAndSortedData, currentItemCount), 50);
+                        }
+                    }
+                }, { root: document.getElementById('table-scroll-container'), rootMargin: '500px' });
+                
+                appendRows(data, 0);
+            };
+
+            const filters = {
+                Commessa: document.getElementById('filterCommessa'), Matricola: document.getElementById('filterMatricola'),
+                Modello: document.getElementById('filterModello'), Customer: document.getElementById('filterCustomer'),
+                Region: document.getElementById('filterRegion'), Country: document.getElementById('filterCountry'),
+                CodStampo: document.getElementById('filterCodStampo'), CodBottiglia: document.getElementById('filterCodBottiglia'),
+            };
+
+            const applyFiltersAndSort = () => {
+                const filterValues = Object.entries(filters).reduce((acc, [key, el]) => ({ ...acc, [key.toLowerCase()]: el.value.toLowerCase() }), {});
+
+                let filteredData = databaseData.filter(item => {
+                    const mainMatch = (item.commessa || '').toLowerCase().includes(filterValues.commessa) &&
+                        (item.matricola || '').toLowerCase().includes(filterValues.matricola) &&
+                        (item.model || '').toLowerCase().includes(filterValues.modello) &&
+                        (item.customer || '').toLowerCase().includes(filterValues.customer) &&
+                        (item.region || '').toLowerCase().includes(filterValues.region) &&
+                        (item.country || '').toLowerCase().includes(filterValues.country);
+                    if (!filterValues.codstampo && !filterValues.codbottiglia) return mainMatch;
+                    const detailMatch = item.details.some(detail => 
+                        (detail.cod_stampo || '').toLowerCase().includes(filterValues.codstampo) &&
+                        (detail.cod_bottiglia || '').toLowerCase().includes(filterValues.codbottiglia));
+                    return mainMatch && detailMatch;
+                });
+                
+                const { key, direction } = currentSort;
+                if (key) {
+                    filteredData.sort((a, b) => {
+                        const valA = a[key] || '', valB = b[key] || '';
+                        return (direction === 'asc' ? 1 : -1) * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
+                    });
+                }
+                currentFilteredAndSortedData = filteredData;
+                renderTable(currentFilteredAndSortedData);
+            };
+
+            Object.values(filters).forEach(input => input.addEventListener('input', applyFiltersAndSort));
+
+            tableBody.addEventListener('click', (e) => {
+                const mainRow = e.target.closest('.main-row');
+                if (!mainRow) return;
+
+                const wrapper = mainRow.nextElementSibling.querySelector('.sub-row-wrapper');
+                const icon = mainRow.querySelector('svg');
+                const isOpening = !mainRow.classList.contains('is-open');
+
+                // --- FLIP ANIMATION LOGIC ---
+                const siblingsToAnimate = [];
+                let currentElement = mainRow.nextElementSibling;
+                while (currentElement) {
+                    siblingsToAnimate.push(currentElement);
+                    currentElement = currentElement.nextElementSibling;
+                }
+
+                const initialPositions = siblingsToAnimate.map(el => el.getBoundingClientRect());
+
+                mainRow.classList.toggle('is-open');
+                icon.classList.toggle('rotate-90');
+
+                if (isOpening) {
+                    wrapper.style.maxHeight = wrapper.scrollHeight + 'px';
+                } else {
+                    wrapper.style.maxHeight = wrapper.scrollHeight + 'px';
+                    requestAnimationFrame(() => { wrapper.style.maxHeight = '0px'; });
+                }
+
+                requestAnimationFrame(() => {
+                    const finalPositions = siblingsToAnimate.map(el => el.getBoundingClientRect());
+                    siblingsToAnimate.forEach((el, i) => {
+                        const deltaY = initialPositions[i].top - finalPositions[i].top;
+                        if (Math.abs(deltaY) > 0.5) {
+                            el.style.transition = 'none';
+                            el.style.transform = `translateY(${deltaY}px)`;
+                        }
+                    });
+
+                    requestAnimationFrame(() => {
+                        siblingsToAnimate.forEach(el => {
+                            el.style.transition = 'transform 0.4s ease-in-out';
+                            el.style.transform = 'translateY(0px)';
+                        });
+                        setTimeout(() => {
+                            siblingsToAnimate.forEach(el => {
+                                el.style.transition = '';
+                                el.style.transform = '';
+                            });
+                        }, 400);
+                    });
+                });
+            });
+
+            const updateSortIcons = () => {
+                document.querySelectorAll('thead th .sort-icon').forEach(span => span.innerHTML = '');
+                const activeHeader = document.querySelector(`th[data-sort-key="${currentSort.key}"]`);
+                if(activeHeader) {
+                    activeHeader.querySelector('.sort-icon').innerHTML = currentSort.direction === 'asc' ? '<i data-lucide="arrow-up" class="text-sky-500"></i>' : '<i data-lucide="arrow-down" class="text-sky-500"></i>';
+                    lucide.createIcons();
+                }
+            };
+            
+            document.querySelectorAll('thead th[data-sort-key]').forEach(th => {
+                th.addEventListener('click', () => {
+                    const key = th.dataset.sortKey;
+                    const direction = (currentSort.key === key && currentSort.direction === 'asc') ? 'desc' : 'asc';
+                    currentSort = { key, direction };
+                    applyFiltersAndSort();
+                    updateSortIcons();
+                });
+            });
+            
+            const filterConfigs = [
+                { id: 'filterCommessa', key: 'commessa', isDetail: false }, { id: 'filterMatricola', key: 'matricola', isDetail: false },
+                { id: 'filterModello', key: 'model', isDetail: false }, { id: 'filterCustomer', key: 'customer', isDetail: false },
+                { id: 'filterRegion', key: 'region', isDetail: false }, { id: 'filterCountry', key: 'country', isDetail: false },
+                { id: 'filterCodStampo', key: 'cod_stampo', isDetail: true }, { id: 'filterCodBottiglia', key: 'cod_bottiglia', isDetail: true }
+            ];
+            const setupAutocomplete = (config) => {
+                const input = document.getElementById(config.id);
+                const suggestionsContainer = document.getElementById(`suggestions${config.id.replace('filter', '')}`);
+                input.addEventListener('input', () => {
+                    const value = input.value.toLowerCase();
+                    if (value.length === 0) { suggestionsContainer.classList.add('hidden'); return; }
+                    const suggestions = new Set();
+                    databaseData.forEach(item => {
+                        if (config.isDetail) {
+                            item.details.forEach(detail => { if (detail[config.key]?.toLowerCase().startsWith(value)) suggestions.add(detail[config.key]); });
+                        } else {
+                            if (item[config.key]?.toLowerCase().startsWith(value)) suggestions.add(item[config.key]);
+                        }
+                    });
+                    suggestionsContainer.innerHTML = '';
+                    if (suggestions.size > 0) {
+                        [...suggestions].slice(0, 5).forEach(suggestionText => {
+                            const div = document.createElement('div');
+                            div.textContent = suggestionText;
+                            div.className = 'p-2 hover:bg-sky-100 cursor-pointer text-slate-700';
+                            div.addEventListener('click', () => {
+                                input.value = suggestionText;
+                                suggestionsContainer.classList.add('hidden');
+                                applyFiltersAndSort();
+                            });
+                            suggestionsContainer.appendChild(div);
+                        });
+                        suggestionsContainer.classList.remove('hidden');
+                    } else {
+                        suggestionsContainer.classList.add('hidden');
+                    }
+                });
+            };
+            filterConfigs.forEach(setupAutocomplete);
+            document.addEventListener('click', (e) => {
+                document.querySelectorAll('.suggestions-container').forEach(container => {
+                    const input = document.getElementById('filter' + container.id.replace('suggestions', ''));
+                    if (!container.contains(e.target) && e.target !== input) container.classList.add('hidden');
+                });
+            });
+
+            loadData();
+        });
+
+    </script>
+</body>
+</html>
+
